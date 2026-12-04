@@ -22,6 +22,8 @@ internal class Program
             Console.WriteLine("2. Ver inventario");
             Console.WriteLine("3. Registrar venta");
             Console.WriteLine("4. Historial de ventas");
+            Console.WriteLine("5. Editar producto");
+            Console.WriteLine("6. Eliminar producto");
             Console.WriteLine("0. Salir");
             Console.Write("\nSeleccione una opción: ");
 
@@ -31,6 +33,8 @@ internal class Program
                 case "2": ShowInventory(); break;
                 case "3": RegisterSale(); break;
                 case "4": ShowSales(); break;
+                case "5": EditProduct(); break;
+                case "6": DeleteProduct(); break;
                 case "0": return;
                 default: Pause("Opción no válida."); break;
             }
@@ -72,6 +76,34 @@ internal class Program
         Pause(Store.RegisterSale(id, quantity)
             ? "Venta registrada y stock actualizado."
             : "No se pudo registrar. Verifique el producto y el stock disponible.");
+    }
+
+    private static void EditProduct()
+    {
+        ShowProducts();
+        if (!ReadInt("\nID del producto a editar: ", out var id))
+        { Pause("ID no válido."); return; }
+
+        Console.Write("Nuevo nombre: ");
+        var name = Console.ReadLine()?.Trim() ?? "";
+        if (!ReadDecimal("Nuevo precio: ", out var price) ||
+            !ReadInt("Nuevo stock: ", out var stock))
+        { Pause("Datos no válidos."); return; }
+
+        Pause(Store.UpdateProduct(id, name, price, stock)
+            ? "Producto actualizado correctamente."
+            : "No se pudo actualizar. Revise el ID, nombre, precio y stock.");
+    }
+
+    private static void DeleteProduct()
+    {
+        ShowProducts();
+        if (!ReadInt("\nID del producto a eliminar: ", out var id))
+        { Pause("ID no válido."); return; }
+
+        Pause(Store.DeleteProduct(id)
+            ? "Producto eliminado del inventario. El historial de ventas se conserva."
+            : "No se encontró el producto indicado.");
     }
 
     private static void ShowProducts()
