@@ -11,10 +11,10 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
 
     steps:
-      - name: Obtener código
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Configurar .NET 8
@@ -30,3 +30,14 @@ jobs:
 
       - name: Ejecutar pruebas automatizadas
         run: dotnet test ./tests/NexCodeSales.Tests/NexCodeSales.Tests.csproj --configuration Release
+
+      - name: Publicar ejecutable Windows x64
+        run: dotnet publish ./src/NexCodeSales/NexCodeSales.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/NexCodeSales-win-x64
+
+      - name: Subir paquete de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexCodeSales-RC1-win-x64
+          path: artifacts/NexCodeSales-win-x64/
+          if-no-files-found: error
+          retention-days: 14
