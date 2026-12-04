@@ -129,3 +129,50 @@ Las tareas y problemas se gestionan mediante [GitHub Issues](https://github.com/
 ## Licencia
 
 Consulta el archivo [LICENSE](LICENSE). El equipo debe confirmar esta condición de uso antes de distribuir el proyecto fuera del contexto académico.
+
+
+## Release Candidate 1 — v1.0.0-rc.1
+
+Esta versión candidata está destinada a pruebas académicas. Permite registrar, consultar, editar y eliminar productos; registrar ventas con validación de stock; y consultar el historial y total vendido. Los datos se conservan en archivos JSON locales.
+
+### Requisitos
+- Windows, Linux o macOS compatible con .NET 8.
+- .NET 8 SDK para compilar y ejecutar desde el código.
+- No requiere SQL Server ni conexión a Internet después de restaurar dependencias.
+
+### Instalación y ejecución
+Desde la carpeta raíz del repositorio:
+
+```bash
+git clone https://github.com/xellwin-hard/PR2-2026-Sistema-de-Ventas.git
+cd PR2-2026-Sistema-de-Ventas
+dotnet restore ./src/NexCodeSales/NexCodeSales.csproj
+dotnet run --project ./src/NexCodeSales/NexCodeSales.csproj
+```
+
+Para compilar en modo Release:
+
+```bash
+dotnet build ./src/NexCodeSales/NexCodeSales.csproj --configuration Release
+```
+
+Para ejecutar las pruebas automatizadas:
+
+```bash
+dotnet test ./tests/NexCodeSales.Tests/NexCodeSales.Tests.csproj --configuration Release
+```
+
+### Datos de prueba
+No existe un usuario o contraseña porque la versión no tiene inicio de sesión. Al iniciar, utiliza la opción **1** para crear un producto de prueba (por ejemplo, nombre: Cuaderno, precio: 12.50, stock: 20). Luego prueba las opciones de inventario, edición, venta e historial. La opción **6** elimina un producto del inventario; las ventas ya registradas permanecen en el historial.
+
+Los archivos `data/products.json` y `data/sales.json` se crean en la carpeta de trabajo desde la que se ejecuta el programa. Para comenzar una prueba limpia, cierra la aplicación y respalda o elimina esos archivos de prueba.
+
+### Limitaciones conocidas
+- Es una aplicación de consola, no tiene interfaz gráfica ni inicio de sesión.
+- Los datos son locales a cada equipo; no existe sincronización multiusuario ni conexión a SQL Server.
+- Las ventas pueden consultarse, pero no editarse ni eliminarse desde el menú.
+- La persistencia usa dos archivos JSON separados; una interrupción durante la escritura debe probarse y no equivale a una transacción de base de datos.
+- La eliminación de un producto no borra ventas históricas.
+- La moneda no está fijada por configuración; el valor se registra como decimal.
+
+Consulta [ENGINEERING_REVIEW.md](ENGINEERING_REVIEW.md) para el análisis y el plan de evolución.
