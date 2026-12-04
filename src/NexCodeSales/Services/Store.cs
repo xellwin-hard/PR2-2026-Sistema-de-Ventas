@@ -39,9 +39,44 @@ public class Store
 
     public void AddProduct(Product product)
     {
+        ArgumentNullException.ThrowIfNull(product);
+        ValidateProduct(product);
         product.Id = Products.Count == 0 ? 1 : Products.Max(p => p.Id) + 1;
         Products.Add(product);
         Save(ProductsFile, Products);
+    }
+
+    public bool UpdateProduct(int productId, string name, decimal price, int stock)
+    {
+        var product = Products.FirstOrDefault(p => p.Id == productId);
+        if (product is null || string.IsNullOrWhiteSpace(name) || price <= 0 || stock < 0)
+            return false;
+
+        product.Name = name.Trim();
+        product.Price = price;
+        product.Stock = stock;
+        Save(ProductsFile, Products);
+        return true;
+    }
+
+    public bool DeleteProduct(int productId)
+    {
+        var product = Products.FirstOrDefault(p => p.Id == productId);
+        if (product is null) return false;
+
+        Products.Remove(product);
+        Save(ProductsFile, Products);
+        return true;
+    }
+
+    private static void ValidateProduct(Product product)
+    {
+        if (string.IsNullOrWhiteSpace(product.Name))
+            throw new ArgumentException("El nombre del producto es obligatorio.", nameof(product));
+        if (product.Price <= 0)
+            throw new ArgumentOutOfRangeException(nameof(product), "El precio debe ser mayor que cero.");
+        if (product.Stock < 0)
+            throw new ArgumentOutOfRangeException(nameof(product), "El stock no puede ser negativo.");
     }
 
     public bool RegisterSale(int productId, int quantity)
