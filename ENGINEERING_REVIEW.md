@@ -170,3 +170,146 @@ Solicitar una máquina virtual para la versión actual no aportaría una funció
 ## Conclusión técnica y acuerdos que debe validar el equipo
 
 NexCode Sales tiene una aplicación de consola en C# y .NET 8, con operaciones iniciales de productos y ventas y persistencia local JSON. La revisión no encontró formularios Windows Forms ni integración SQL Server. Antes de solicitar infraestructura, el equipo debe decidir si esas funciones forman parte del siguiente alcance, definir responsables y actualizar la documentación cuando se implementen.
+
+
+## PLAN DE MEJORA TÉCNICA — NexCode Sales
+
+Las siguientes propuestas amplían la revisión sin presentar como terminadas funciones que todavía no existen. La prioridad es proteger la información de ventas e inventario y mantener el código fácil de ampliar.
+
+### 1. Mejoras funcionales
+
+| Módulo | Mejora propuesta | Beneficio |
+|---|---|---|
+| Productos | Editar nombre, precio y descripción con validaciones | Mantener el catálogo actualizado |
+| Inventario | Registrar entradas, salidas y ajustes | Conocer por qué cambia el stock |
+| Ventas | Guardar detalle, cantidad y precio aplicado | Conservar el historial de cada operación |
+| Validación | Rechazar cantidades cero o negativas y precios inválidos | Reducir errores |
+| Búsqueda | Buscar por código, nombre o categoría | Encontrar productos con rapidez |
+| Reportes | Mostrar ventas por fecha y total | Facilitar el seguimiento |
+| Historial | Consultar una venta y sus productos | Revisar operaciones anteriores |
+| Respaldo | Crear y recuperar copias de JSON | Reducir el riesgo de pérdida |
+
+### 2. Reglas de negocio recomendadas
+
+- El identificador de cada producto debe ser único.
+- Precio y cantidad deben ser valores válidos.
+- Una venta solo se registra si todos los productos existen y tienen stock suficiente.
+- El stock se descuenta una sola vez cuando la venta se confirma.
+- El detalle de venta debe conservar el precio aplicado en ese momento; un cambio futuro del precio no debe modificar ventas anteriores.
+- Una venta no debería borrarse sin control. Para corregirla, conviene definir una anulación que deje constancia y revierta el stock de forma controlada.
+- Si se permite editar productos, los cambios no deben alterar el historial de ventas.
+
+### 3. Arquitectura y calidad del código
+
+**Separación de responsabilidades:** mantener Product y Sale como modelos; Store como coordinador de operaciones; y separar la lectura y escritura JSON en una clase de persistencia. Así, una futura migración a SQL Server no obliga a reescribir las reglas de negocio.
+
+**Validación centralizada:** concentrar las reglas de stock, precio y cantidades en servicios. Una futura interfaz gráfica debe llamar a esos servicios en lugar de duplicar las validaciones.
+
+**Manejo de errores:** diferenciar datos inválidos, archivos inexistentes, permisos insuficientes y JSON dañado. Un error de lectura no debe sobrescribir datos válidos.
+
+**Dinero:** mantener decimal para precios y totales, definir la moneda utilizada y establecer el número de decimales según las reglas del negocio.
+
+### 4. Evolución de JSON a SQL Server
+
+La migración tiene sentido cuando se necesite compartir inventario entre varios equipos o centralizar las ventas.
+
+Modelo relacional inicial propuesto:
+
+| Tabla futura | Campos principales | Relación |
+|---|---|---|
+| Productos | IdProducto, Codigo, Nombre, Precio, Stock, Activo | Una fila por producto |
+| Ventas | IdVenta, Fecha, Total, Estado | Una venta tiene varios detalles |
+| DetalleVenta | IdDetalle, IdVenta, IdProducto, Cantidad, PrecioUnitario, Subtotal | Une ventas y productos |
+| MovimientosInventario | IdMovimiento, IdProducto, Fecha, Tipo, Cantidad, Motivo | Registra cambios de stock |
+
+Este diseño es una propuesta, no una descripción de tablas que ya existan. Las claves foráneas deben asegurar que cada detalle corresponda a una venta y a un producto válido.
+
+**Registro transaccional de una venta:** validar el stock, insertar la venta, insertar sus detalles y actualizar existencias dentro de una misma transacción. Si una parte falla, se revierte toda la operación. Así se evita registrar una venta sin descontar stock o descontar stock sin una venta válida.
+
+**Migración de JSON:** realizar una copia de los archivos originales, importar productos y ventas, comparar cantidades y totales y conservar los archivos como respaldo hasta verificar los resultados.
+
+### 5. Interfaz gráfica futura
+
+Si el equipo aprueba Windows Forms, se proponen estas pantallas:
+
+- **Inicio:** resumen de productos, alertas de bajo stock y accesos.
+- **Productos:** listado, búsqueda, alta y edición.
+- **Nueva venta:** selección de productos, cantidades, total y confirmación.
+- **Historial:** búsqueda por fecha y consulta de detalles.
+- **Inventario:** entradas, salidas y ajustes con motivo.
+- **Reportes:** totales por período y productos más vendidos.
+
+La interfaz debe reutilizar los servicios existentes. No debe contener las reglas principales ni escribir directamente en archivos o tablas.
+
+### 6. Seguridad y control de acceso
+
+- Si el sistema se usa por varias personas, definir perfiles como administrador y vendedor.
+- Permitir a cada perfil solo las operaciones necesarias.
+- Validar los datos en la interfaz y en la lógica de negocio.
+- Si se incorpora SQL Server, usar consultas parametrizadas, permisos mínimos y credenciales fuera del repositorio.
+- Mantener un registro de anulaciones y ajustes de inventario.
+- Proteger respaldos y evitar guardar datos personales innecesarios.
+
+### 7. Pruebas y criterios de aceptación
+
+| Prueba | Procedimiento | Criterio para aprobar |
+|---|---|---|
+| Alta de producto | Registrar un producto válido | Aparece en inventario y persiste al reiniciar |
+| Datos inválidos | Ingresar precio o stock no válido | Se rechaza y se informa el motivo |
+| Venta correcta | Vender con stock suficiente | Registra la venta y descuenta la cantidad exacta |
+| Stock insuficiente | Vender más unidades de las disponibles | No registra la venta ni cambia el stock |
+| Historial | Consultar una venta reciente | Muestra productos, cantidades y total |
+| Persistencia | Cerrar y abrir | Productos y ventas siguen disponibles |
+| JSON dañado | Probar una copia inválida | Informa el error y conserva la copia válida |
+| Edición | Cambiar datos de un producto | Conserva el precio histórico de ventas |
+| Anulación futura | Anular una venta de prueba | Registra la anulación y ajusta stock una sola vez |
+| SQL futuro | Simular un error durante una transacción | No queda una operación incompleta |
+
+Las pruebas de Windows Forms y SQL Server se aplicarán solo después de desarrollar esos módulos. Las pruebas actuales corresponden a la aplicación de consola y sus archivos JSON.
+
+### 8. Riesgos y prevención
+
+| Riesgo | Efecto | Medida preventiva |
+|---|---|---|
+| JSON dañado | Pérdida de datos | Validación y respaldos |
+| Datos separados entre usuarios | Inventarios diferentes | Almacenamiento central cuando sea necesario |
+| Venta parcialmente registrada | Diferencia entre venta y stock | Operación atómica y transacciones SQL |
+| Cambio de precio | Historial incorrecto | Guardar precio en el detalle de venta |
+| Eliminación accidental | Pérdida de trazabilidad | Desactivación y anulación controlada |
+| Reglas duplicadas | Resultados diferentes | Servicios compartidos |
+
+### 9. Hoja de ruta
+
+**Etapa 1 — Fortalecer la versión actual:** completar validaciones, edición de productos, manejo de errores y respaldos JSON.
+
+**Etapa 2 — Mejorar ventas e inventario:** registrar movimientos, conservar el precio histórico y definir anulaciones.
+
+**Etapa 3 — Pruebas y documentación:** probar casos normales y errores, documentar instalación, uso y recuperación.
+
+**Etapa 4 — Decisión de arquitectura:** determinar si el sistema seguirá siendo local o necesita varios usuarios y datos centralizados.
+
+**Etapa 5 — Interfaz y base de datos:** si se aprueba el cambio, desarrollar Windows Forms y SQL Server por etapas, reutilizando las reglas actuales.
+
+**Etapa 6 — Despliegue:** preparar instalador, configuración, respaldos y soporte después de validar la versión.
+
+### 10. Organización del trabajo en equipo
+
+Para que las mejoras se conviertan en tareas reales, se recomienda asignar responsables desde GitHub Projects:
+
+- **Análisis:** documentar reglas y procesos de venta.
+- **Lógica:** implementar y probar productos, ventas e inventario.
+- **Persistencia:** fortalecer JSON y preparar el diseño de migración.
+- **Interfaz y documentación:** mantener instrucciones, capturas y manual de usuario.
+
+Cada tarea debe tener descripción, responsable, criterio de aceptación y evidencia. Los cambios deben realizarse en ramas separadas y revisarse antes de integrarse a main.
+
+### 11. Indicadores de avance
+
+- Porcentaje de pruebas funcionales aprobadas.
+- Número de errores críticos pendientes.
+- Diferencias detectadas entre stock y ventas.
+- Porcentaje de operaciones que conservan sus datos después de reiniciar.
+- Tiempo necesario para registrar y consultar una venta.
+- Porcentaje de tareas completadas con evidencia.
+
+**Decisión técnica:** NexCode Sales funciona como aplicación local de consola con JSON. La prioridad es fortalecer la exactitud de ventas e inventario. Windows Forms, SQL Server y el uso multiusuario deben tratarse como una evolución planificada, no como características actuales.
