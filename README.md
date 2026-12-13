@@ -176,3 +176,8 @@ Los archivos `data/products.json` y `data/sales.json` se crean en la carpeta de 
 - La moneda no está fijada por configuración; el valor se registra como decimal.
 
 Consulta [ENGINEERING_REVIEW.md](ENGINEERING_REVIEW.md) para el análisis y el plan de evolución.
+
+
+## Proyecto adicional del equipo
+
+Se incorporó una copia independiente de la versión Windows Forms + SQL Server + tienda web aportada por otro integrante en [integrations/companion-winforms/README.md](integrations/companion-winforms/README.md). Esta versión se mantiene separada de la aplicación de consola original hasta completar compilación y pruebas. Revisa [las notas de integración y seguridad](integrations/companion-winforms/INTEGRATION_NOTES.md) antes de ejecutarla.
